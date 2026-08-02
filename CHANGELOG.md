@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `iot_class` corrected from `local_push` to `local_polling`. The integration
+  reads the camera on a 30-second interval rather than being notified when state
+  changes, which is what `local_polling` describes. Cosmetic - it is metadata
+  shown on the integration page, not behaviour.
 - Corrected the README's description of what talks to the iBaby cloud. It said
   the cloud was contacted "only at setup", which was never true of the music
   catalogue (fetched on demand, re-authenticating after its ten-minute cache
