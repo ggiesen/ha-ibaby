@@ -5,7 +5,9 @@ the camera locally over its native P2P (PPPP/PPCS) protocol - the same protocol
 the official app uses - via the [`pyibaby`](https://gitlab.com/ggiesen/pyibaby)
 library. The iBaby cloud is contacted only at setup, to log in and enumerate the
 cameras on your account (and to fetch the built-in music list); all live video,
-audio, sensors, and control run on your LAN with no cloud in the path.
+audio, sensors, and control run on your LAN with no cloud in the path. If Home
+Assistant is not on the camera's network there is an opt-in
+[remote access](#remote-access) mode, off by default.
 
 > This repo is developed on
 > [GitLab](https://gitlab.com/ggiesen/ha-ibaby) and mirrored to
@@ -24,6 +26,9 @@ audio, sensors, and control run on your LAN with no cloud in the path.
 - **Music** - play the built-in lullabies / songs / nature / stories / white
   noise as a `media_player`, with media browsing and volume control.
 - **Lights / privacy** - moonlight, music-light, and privacy mode as switches.
+- **Remote access** (optional, off by default) - reach a camera that is not on
+  Home Assistant's network; see [Remote access](#remote-access) for the
+  trade-offs.
 
 ## Requirements
 
@@ -58,6 +63,44 @@ run a Python producer directly. Instead the integration starts a small
 ingests it and fans it out to WebRTC / HLS consumers. The control and sensor path
 uses a second, lightweight P2P session, so video and control run side by side.
 
+## Remote access
+
+By default the integration only talks to cameras on Home Assistant's own
+network: it finds them with a local broadcast, and nothing about the live path
+leaves your LAN.
+
+If Home Assistant is not on the camera's network, **a VPN into that network
+(WireGuard, Tailscale) is the best answer** - the local path then works
+unchanged, nothing depends on iBaby's or ThroughTek's servers staying up, and
+your video never leaves infrastructure you control.
+
+Where that is not an option, the integration can reach a camera the way the
+official app does. Configure it in the integration's options:
+
+| Mode | What it does |
+| --- | --- |
+| **Local network only** (default) | Broadcast discovery, nothing else. |
+| **Direct connection** | Falls back to a direct path brokered by ThroughTek's servers. Media still flows straight from the camera to Home Assistant. |
+| **Direct connection, with relay fallback** | Adds a ThroughTek relay for cases the direct path cannot solve. |
+
+The local broadcast is always tried first and is cheap, so a camera on your own
+network never pays for any of this.
+
+Two things worth understanding before turning it on:
+
+- **The direct connection does not always work.** It needs a predictable public
+  address on both ends, and many home internet connections - carrier-grade NAT
+  especially - do not provide one. When that is the case the camera simply stays
+  unavailable unless you also enable the relay.
+- **The relay carries your video through ThroughTek's servers.** That is why it
+  is a separate choice rather than an automatic fallback. It is the only option
+  that works when the direct path cannot be established, but if privacy is the
+  reason you chose a local-first integration, use the VPN route instead.
+
+Sensors, controls, video, and talk-back all work over both remote modes.
+Connecting takes longer than on the LAN - expect around 10-15 seconds rather
+than one or two.
+
 ## Two-way audio (talk-back)
 
 Talk-back rides go2rtc's WebRTC audio backchannel. The camera speaks G.711 A-law
@@ -80,6 +123,12 @@ Two things are outside the integration's control and you have to set them up:
 Treat it as experimental and test in a desktop browser first. When native
 two-way audio lands in Home Assistant it should work through the standard card
 with no change here.
+
+Talk-back works over [remote access](#remote-access) too, including at the same
+time as the video stream. Note that it holds a second connection to the camera
+for as long as a card has the microphone path open, because establishing that
+connection remotely takes 10-15 seconds and doing it when you press talk would
+swallow your first few words.
 
 ## Branching
 
