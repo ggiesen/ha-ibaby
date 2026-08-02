@@ -1,13 +1,29 @@
 # iBaby Monitor (Home Assistant)
 
 A Home Assistant custom integration for iBaby M7 / M7T baby monitors. It talks to
-the camera locally over its native P2P (PPPP/PPCS) protocol - the same protocol
-the official app uses - via the [`pyibaby`](https://gitlab.com/ggiesen/pyibaby)
-library. The iBaby cloud is contacted only at setup, to log in and enumerate the
-cameras on your account (and to fetch the built-in music list); all live video,
-audio, sensors, and control run on your LAN with no cloud in the path. If Home
-Assistant is not on the camera's network there is an opt-in
-[remote access](#remote-access) mode, off by default.
+the camera over its native P2P (PPPP/PPCS) protocol - the same protocol the
+official app uses - via the [`pyibaby`](https://gitlab.com/ggiesen/pyibaby)
+library.
+
+Out of the box everything live is local: video, audio, sensors, and control go
+straight to the camera on your own network, with no cloud in that path. What
+does leave your network:
+
+- **Signing in.** Your iBaby credentials go to the iBaby cloud when you add the
+  account, to enumerate the cameras on it. They are stored in the config entry
+  and re-sent on the calls below.
+- **The built-in music catalogue.** Fetched from the iBaby cloud on demand when
+  you browse or play a built-in sound, and cached for ten minutes; each fetch
+  after the cache expires signs in again.
+- **Playing a built-in sound.** The camera is handed an HTTP URL and fetches the
+  audio from iBaby's storage itself, so the camera makes that request even
+  though Home Assistant does not.
+- **[Remote access](#remote-access)**, if you turn it on. It is off by default,
+  and reaching a camera off-network necessarily goes through ThroughTek's
+  servers - in relay mode your video passes through them.
+
+Nothing above applies to the live stream, the sensors, or the controls on a
+local camera with remote access off, which is the default configuration.
 
 > This repo is developed on
 > [GitLab](https://gitlab.com/ggiesen/ha-ibaby) and mirrored to

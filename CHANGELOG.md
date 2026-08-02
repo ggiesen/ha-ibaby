@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Corrected the README's description of what talks to the iBaby cloud. It said
+  the cloud was contacted "only at setup", which was never true of the music
+  catalogue (fetched on demand, re-authenticating after its ten-minute cache
+  expires) and is not true of remote access. It also did not mention that
+  playing a built-in sound has the camera fetch the audio from iBaby's storage
+  itself.
+
 ## [0.3.1] - 2026-08-02
 
 ### Changed
