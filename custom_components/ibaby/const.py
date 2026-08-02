@@ -27,10 +27,41 @@ CONF_CAMTYPE = "camtype"
 CONF_P2P_UID = "p2p_uid"
 CONF_P2P_PROVIDER = "p2p_provider"
 CONF_P2P_PASSWORD = "p2p_password"  # noqa: S105 - config key name, not a secret value
+# Cloud-issued supernode list, needed only for the remote (WAN) path. Entries
+# created before remote access existed do not have it; it is backfilled from the
+# cloud on the next setup rather than forcing the user to re-add the account.
+CONF_INIT_STRING = "init_string"
 
 # Options (editable via the options flow).
 CONF_STREAM_QUALITY = "stream_quality"  # one of pyibaby STREAM_PRESETS, or "" for camera default
 CONF_ENABLE_TALK = "enable_talk"
+
+# Remote access. The LAN path is the supported one and the default; the other
+# two let a camera be reached from outside its network the way the app does.
+#
+#   off        LAN only.
+#   holepunch  LAN, then a direct UDP hole-punch brokered by ThroughTek's PPCS
+#              supernodes. Media still flows camera -> here directly. Cannot
+#              work if either side is behind symmetric NAT (common on carrier
+#              NAT), in which case the camera simply stays unavailable.
+#   relay      As above, plus a ThroughTek relay when the punch is impossible.
+#              This reaches symmetric-NAT cameras, at the cost of routing the
+#              video through ThroughTek's servers - hence a separate opt-in
+#              rather than a silent fallback.
+#
+# A VPN into the camera's network (WireGuard/Tailscale) is a better answer than
+# either remote mode where it is an option: the LAN path then works unchanged
+# and nothing leaves infrastructure you control.
+CONF_REMOTE_ACCESS = "remote_access"
+REMOTE_OFF = "off"
+REMOTE_HOLEPUNCH = "holepunch"
+REMOTE_RELAY = "relay"
+REMOTE_MODES = (REMOTE_OFF, REMOTE_HOLEPUNCH, REMOTE_RELAY)
+DEFAULT_REMOTE_ACCESS = REMOTE_OFF
+
+# The WAN paths are much slower to establish than a LAN broadcast (supernode
+# rendezvous, or a full relay handshake), so give them their own budget.
+WAN_CONNECT_TIMEOUT_S = 25.0
 
 # How often the coordinator opens a short-lived control session to read the
 # environment sensors. The camera pushes a record every ~5 s while connected;

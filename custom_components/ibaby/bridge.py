@@ -25,7 +25,7 @@ from typing import ClassVar
 
 from homeassistant.core import HomeAssistant
 
-from .const import RTSP_BIND_HOST
+from .const import REMOTE_OFF, RTSP_BIND_HOST
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,11 +47,22 @@ class CameraBridge:
     # at once could grab the same port and one rtspd would fail to bind.
     _start_lock: ClassVar[asyncio.Lock] = asyncio.Lock()
 
-    def __init__(self, hass: HomeAssistant, *, camid: str, p2p_uid: str, p2p_password: str) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        *,
+        camid: str,
+        p2p_uid: str,
+        p2p_password: str,
+        init_string: str = "",
+        remote: str = REMOTE_OFF,
+    ) -> None:
         self.hass = hass
         self._camid = camid
         self._p2p_uid = p2p_uid
         self._p2p_password = p2p_password
+        self._init_string = init_string
+        self._remote = remote
         self._proc: asyncio.subprocess.Process | None = None
         self._port: int | None = None
         self._lock = asyncio.Lock()
@@ -73,6 +84,10 @@ class CameraBridge:
             "IBABY_UID": self._p2p_uid,
             "IBABY_CAMID": self._camid,
             "IBABY_DEV_PASSWORD": self._p2p_password,
+            # rtspd falls back to the remote path only if the LAN search fails,
+            # so passing these is harmless for a local camera.
+            "IBABY_REMOTE": self._remote,
+            "IBABY_INIT_STRING": self._init_string,
         }
         # Hold the class lock from picking the port through confirming rtspd is bound,
         # so a second camera's bridge can't allocate the same port mid-start.

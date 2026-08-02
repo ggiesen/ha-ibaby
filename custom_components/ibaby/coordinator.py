@@ -37,12 +37,15 @@ from .bridge import CameraBridge
 from .const import (
     CONF_EMAIL,
     CONF_PASSWORD,
+    CONF_REMOTE_ACCESS,
+    DEFAULT_REMOTE_ACCESS,
     DEFAULT_SCAN_INTERVAL_S,
     DOMAIN,
     MANUFACTURER,
     MUSIC_VOLUME_READ_TIMEOUT_S,
     PROJECTOR_READ_TIMEOUT_S,
     SENSOR_READ_TIMEOUT_S,
+    WAN_CONNECT_TIMEOUT_S,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,11 +82,14 @@ class IbabyCoordinator(DataUpdateCoordinator[IbabyData]):
         self.camera = camera
         self._lock = Lock()
         self._music_cache: dict[str, tuple[float, list[dict]]] = {}
+        self.remote = entry.options.get(CONF_REMOTE_ACCESS, DEFAULT_REMOTE_ACCESS)
         self.bridge = CameraBridge(
             hass,
             camid=camera.camid,
             p2p_uid=camera.p2p_uid,
             p2p_password=camera.p2p_password,
+            init_string=camera.init_string,
+            remote=self.remote,
         )
 
     @property
@@ -109,7 +115,7 @@ class IbabyCoordinator(DataUpdateCoordinator[IbabyData]):
     def _poll(self) -> IbabyData:
         lan = LANCamera(self.camera)
         try:
-            lan.connect()
+            lan.connect_auto(self.remote, timeout=WAN_CONNECT_TIMEOUT_S)
             reading = lan.read_sensors(timeout=SENSOR_READ_TIMEOUT_S)
             # Projector/privacy state and music volume are best-effort on the same
             # session; a failure there leaves those attributes "unknown" rather than
@@ -147,9 +153,11 @@ class IbabyCoordinator(DataUpdateCoordinator[IbabyData]):
     def _command(self, fn: Callable[[LANCamera], None], settle: float = 1.0) -> None:
         lan = LANCamera(self.camera)
         try:
-            lan.connect()
+            lan.connect_auto(self.remote, timeout=WAN_CONNECT_TIMEOUT_S)
             fn(lan)
-            lan.pump(settle)  # service retransmit + keep the session alive long enough to take effect
+            lan.pump(
+                settle
+            )  # service retransmit + keep the session alive long enough to take effect
         finally:
             lan.close()
 

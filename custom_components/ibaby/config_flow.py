@@ -14,7 +14,18 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 from pyibaby import Camera, IBabyCloud
 from pyibaby.cloud import CloudError
 
@@ -24,11 +35,15 @@ from .const import (
     CONF_CAMNAME,
     CONF_CAMTYPE,
     CONF_EMAIL,
+    CONF_INIT_STRING,
     CONF_P2P_PASSWORD,
     CONF_P2P_PROVIDER,
     CONF_P2P_UID,
     CONF_PASSWORD,
+    CONF_REMOTE_ACCESS,
+    DEFAULT_REMOTE_ACCESS,
     DOMAIN,
+    REMOTE_MODES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,6 +88,11 @@ class IbabyConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(entry: ConfigEntry) -> OptionsFlow:
+        return IbabyOptionsFlow()
+
     def _login(self, email: str, password: str) -> list[Camera]:
         return IBabyCloud().login(email, password)
 
@@ -85,4 +105,28 @@ class IbabyConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_P2P_UID: cam.p2p_uid,
             CONF_P2P_PROVIDER: cam.p2p_provider,
             CONF_P2P_PASSWORD: cam.p2p_password,
+            CONF_INIT_STRING: cam.init_string,
         }
+
+
+class IbabyOptionsFlow(OptionsFlow):
+    """Remote access: how (and whether) to reach a camera off its own network."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_REMOTE_ACCESS, DEFAULT_REMOTE_ACCESS)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_REMOTE_ACCESS, default=current): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(REMOTE_MODES),
+                            translation_key=CONF_REMOTE_ACCESS,
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                }
+            ),
+        )

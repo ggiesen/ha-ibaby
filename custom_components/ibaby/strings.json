@@ -20,22 +20,61 @@
   },
   "entity": {
     "sensor": {
-      "voc": { "name": "VOC" },
-      "wifi": { "name": "Wi-Fi signal" }
+      "voc": {
+        "name": "VOC"
+      },
+      "wifi": {
+        "name": "Wi-Fi signal"
+      }
     },
     "switch": {
-      "moonlight": { "name": "Moonlight" },
-      "music_light": { "name": "Music light" },
-      "privacy": { "name": "Privacy mode" }
+      "moonlight": {
+        "name": "Moonlight"
+      },
+      "music_light": {
+        "name": "Music light"
+      },
+      "privacy": {
+        "name": "Privacy mode"
+      }
     },
     "button": {
-      "ptz_up": { "name": "Move up" },
-      "ptz_down": { "name": "Move down" },
-      "ptz_left": { "name": "Move left" },
-      "ptz_right": { "name": "Move right" }
+      "ptz_up": {
+        "name": "Move up"
+      },
+      "ptz_down": {
+        "name": "Move down"
+      },
+      "ptz_left": {
+        "name": "Move left"
+      },
+      "ptz_right": {
+        "name": "Move right"
+      }
     },
     "media_player": {
-      "music": { "name": "Music" }
+      "music": {
+        "name": "Music"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "How should Home Assistant reach a camera that is not on this network? A VPN into the camera's network is the better answer where it is an option: the local path then works unchanged and nothing leaves infrastructure you control.",
+        "data": {
+          "remote_access": "Remote access"
+        }
+      }
+    }
+  },
+  "selector": {
+    "remote_access": {
+      "options": {
+        "off": "Local network only",
+        "holepunch": "Direct connection (via iBaby's servers)",
+        "relay": "Direct connection, with relay fallback"
+      }
     }
   }
 }
