@@ -133,7 +133,9 @@ class IbabyMediaPlayer(IbabyEntity, MediaPlayerEntity):
 
     async def async_media_next_track(self) -> None:
         self._clear_pending()
-        await self.coordinator.async_command(lambda lan: lan.next_music(), settle=MUSIC_PLAY_SETTLE_S)
+        await self.coordinator.async_command(
+            lambda lan: lan.next_music(), settle=MUSIC_PLAY_SETTLE_S
+        )
         # the device advances to a track we cannot name; don't keep showing the old one
         self._attr_state = MediaPlayerState.PLAYING
         self._attr_media_title = None
@@ -142,7 +144,9 @@ class IbabyMediaPlayer(IbabyEntity, MediaPlayerEntity):
 
     async def async_media_previous_track(self) -> None:
         self._clear_pending()
-        await self.coordinator.async_command(lambda lan: lan.prev_music(), settle=MUSIC_PLAY_SETTLE_S)
+        await self.coordinator.async_command(
+            lambda lan: lan.prev_music(), settle=MUSIC_PLAY_SETTLE_S
+        )
         self._attr_state = MediaPlayerState.PLAYING
         self._attr_media_title = None
         self._last_track = None
