@@ -14,10 +14,18 @@ from .test_sensor import ENTRY_DATA
 
 
 @contextlib.asynccontextmanager
-async def setup_with_mock(hass: HomeAssistant, projector: ProjectorState | None = None):
+async def setup_with_mock(
+    hass: HomeAssistant,
+    projector: ProjectorState | None = None,
+    volume: int | None = 40,
+):
     """Set up the entry with a mocked LANCamera/bridge, keeping the mocks active.
 
-    ``projector`` is what the camera reports for GET_PROJECTORLAMP each poll.
+    ``projector`` is what the camera reports for GET_PROJECTORLAMP each poll, and
+    ``volume`` what it reports for GET_PLAYSOUND. Every read the coordinator
+    performs has to be stubbed with its real return type: a bare MagicMock is not
+    None, so it passes the "did the camera answer?" guards and then fails
+    arithmetic deep inside an entity.
     """
     entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, unique_id="a@b.c")
     entry.add_to_hass(hass)
@@ -26,6 +34,7 @@ async def setup_with_mock(hass: HomeAssistant, projector: ProjectorState | None 
     lan.get_projector.return_value = projector or ProjectorState(
         moonlight=0, privacy=False, open_time=900
     )
+    lan.get_music_volume.return_value = volume
     with (
         patch("custom_components.ibaby.coordinator.LANCamera", return_value=lan),
         patch(

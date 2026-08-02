@@ -9,6 +9,22 @@ from .test_switch import setup_with_mock
 ENTITY = "media_player.nursery_music"
 
 
+async def test_volume_level_reflects_the_camera(hass: HomeAssistant) -> None:
+    # The camera reports GET_PLAYSOUND as 0-100; the entity exposes 0.0-1.0.
+    async with setup_with_mock(hass, volume=40):
+        assert hass.states.get(ENTITY).attributes["volume_level"] == 0.4
+
+
+async def test_volume_absent_leaves_the_level_unknown(hass: HomeAssistant) -> None:
+    # A camera that does not answer the volume query must leave the attribute
+    # unset rather than fail the entity - this platform used to die on setup
+    # when the read returned something that was merely not-None.
+    async with setup_with_mock(hass, volume=None):
+        state = hass.states.get(ENTITY)
+        assert state is not None
+        assert state.attributes.get("volume_level") is None
+
+
 async def test_features_and_transport(hass: HomeAssistant) -> None:
     async with setup_with_mock(hass) as lan:
         state = hass.states.get(ENTITY)
