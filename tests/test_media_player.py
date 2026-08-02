@@ -15,6 +15,17 @@ async def test_volume_level_reflects_the_camera(hass: HomeAssistant) -> None:
         assert hass.states.get(ENTITY).attributes["volume_level"] == 0.4
 
 
+async def test_unusable_volume_does_not_take_down_the_platform(hass: HomeAssistant) -> None:
+    # The slider is seeded in __init__, so a reading the entity cannot use has
+    # to degrade to "unknown" rather than raise - otherwise browse, transport
+    # and the whole media_player platform go down with it.
+    async with setup_with_mock(hass, volume=object()):
+        state = hass.states.get(ENTITY)
+        assert state is not None
+        assert state.attributes.get("volume_level") is None
+        assert int(state.attributes["supported_features"]) & MediaPlayerEntityFeature.BROWSE_MEDIA
+
+
 async def test_volume_absent_leaves_the_level_unknown(hass: HomeAssistant) -> None:
     # A camera that does not answer the volume query must leave the attribute
     # unset rather than fail the entity - this platform used to die on setup

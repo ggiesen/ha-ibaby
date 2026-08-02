@@ -87,11 +87,20 @@ class IbabyMediaPlayer(IbabyEntity, MediaPlayerEntity):
         self._attr_volume_level = self._poll_volume_level()
 
     def _poll_volume_level(self) -> float | None:
-        """Latest camera volume from the coordinator poll, as a 0.0-1.0 level."""
-        data = self.coordinator.data
-        if data is not None and data.volume is not None:
-            return max(0, min(100, data.volume)) / 100
-        return None
+        """Latest camera volume from the coordinator poll, as a 0.0-1.0 level.
+
+        Total by construction. This runs from ``__init__`` and from the
+        coordinator callback, so anything it raises takes down the whole
+        media_player platform - browse and transport included - rather than
+        just leaving the slider unknown. Treat any reading that is not a real
+        number as "the camera did not answer": checking the type rather than
+        only ``is not None`` is what makes that true, since plenty of things
+        are not None but still cannot be compared to an int.
+        """
+        volume = getattr(self.coordinator.data, "volume", None)
+        if isinstance(volume, bool) or not isinstance(volume, (int, float)):
+            return None
+        return max(0, min(100, volume)) / 100
 
     @callback
     def _handle_coordinator_update(self) -> None:
